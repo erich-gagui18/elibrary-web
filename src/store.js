@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import { api, session, saveSession } from './api'
 
-export const store = reactive({ user: null, status: null, library: [], toast: '' })
+export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [] })
 
 let toastTimer
 export function notify(message) {
@@ -121,6 +121,7 @@ export async function logout() {
   saveSession(null, session.guest)
   store.user = null
   store.library = []
+  store.chat = []
   await refreshStatus().catch(() => {})
 }
 
@@ -144,5 +145,23 @@ export async function download(book) {
       store.status = { limit: e.data.limit, used: e.data.used, remaining: 0 }
     }
     notify(e.message) // the API's own message, e.g. "Guest download limit reached (5). Register to get more."
+  }
+}
+
+// ---------- AI assistant (server runs the LLM and its tools against the real library) ----------
+
+export async function askAssistant(text) {
+  const history = store.chat.filter((m) => !m.pending && !m.error)
+  store.chat.push({ role: 'user', content: text })
+  const pending = { role: 'assistant', content: '', pending: true }
+  store.chat.push(pending)
+  try {
+    const messages = [...history, { role: 'user', content: text }]
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content }))
+    const d = await api('/agent/chat', { method: 'POST', body: { messages } }) // { reply, actions, tools }
+    Object.assign(pending, { pending: false, content: d.reply, actions: d.actions ?? [], tools: (d.tools ?? []).map((t) => t.name) })
+  } catch (e) {
+    Object.assign(pending, { pending: false, error: true, content: e.message })
   }
 }

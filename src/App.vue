@@ -23,6 +23,7 @@ async function signOut() {
     <nav aria-label="Main">
       <RouterLink to="/">Catalog</RouterLink>
       <RouterLink to="/library">My Library</RouterLink>
+      <RouterLink to="/assistant">Assistant</RouterLink>
       <RouterLink to="/account">Account</RouterLink>
     </nav>
     <div class="account">

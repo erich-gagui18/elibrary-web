@@ -45,12 +45,13 @@ onMounted(loadLibrary)
           <img :src="i.book.cover_url" :alt="`Cover of ${i.book.title}`" loading="lazy" referrerpolicy="no-referrer" @error="coverFailed" />
         </div>
         <div class="info">
-          <h3>{{ i.book.title }}</h3>
+          <h3><RouterLink :to="`/read/${i.book_id}`">{{ i.book.title }}</RouterLink></h3>
           <p class="author">{{ i.book.author }}</p>
           <p class="cat">{{ i.book.category }}</p>
         </div>
         <div class="row-actions">
-          <button class="btn solid small" @click="download(i.book)">Download</button>
+          <RouterLink :to="`/read/${i.book_id}`" class="btn solid small">Read</RouterLink>
+          <button class="btn ghost small" @click="download(i.book)">Download</button>
           <button class="btn ghost small" :aria-pressed="i.is_favorite" @click="toggleFavorite(i.book_id)">
             {{ i.is_favorite ? 'Unfavorite' : 'Favorite' }}
           </button>

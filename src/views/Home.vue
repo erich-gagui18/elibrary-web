@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { coverFailed } from '../cover'
 import { api } from '../api'
 import { store, download, saveBook, isSaved, notify } from '../store'
@@ -114,14 +114,15 @@ function save(book) {
 
     <div class="grid" :aria-busy="loading">
       <article v-for="b in books" :key="b.id" class="book">
-        <div class="cover" :title="b.title">
+        <RouterLink :to="`/read/${b.id}`" class="cover cover-link" :title="`Read ${b.title}`">
           <img :src="b.cover_url" :alt="`Cover of ${b.title}`" loading="lazy" referrerpolicy="no-referrer" @error="coverFailed" />
-        </div>
-        <h3>{{ b.title }}</h3>
+        </RouterLink>
+        <h3><RouterLink :to="`/read/${b.id}`">{{ b.title }}</RouterLink></h3>
         <p class="author">{{ b.author }}</p>
         <p class="cat">{{ b.category }}</p>
         <div class="actions">
-          <button class="btn solid small" @click="download(b)">Download</button>
+          <RouterLink :to="`/read/${b.id}`" class="btn solid small">Read</RouterLink>
+          <button class="btn ghost small" @click="download(b)">Download</button>
           <button class="btn ghost small" :disabled="isSaved(b.id)" @click="save(b)">
             {{ isSaved(b.id) ? 'Saved' : 'Save' }}
           </button>

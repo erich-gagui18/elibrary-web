@@ -32,6 +32,7 @@ The static site is in `dist/`.
 - Download button that calls the backend, which enforces the 5 (guest) and 10 (member) limits
 - Live "downloads left" counter
 - Save books to My Library, mark favorites, remove them (members only; synced through the API)
+- AI assistant page (`/assistant`): asks `POST /agent/chat`; shows which tools were used; saving needs your Confirm
 - Account page (signed-in user, downloads left, log in / sign up / log out)
 - Log in or sign up returns you to the page you came from
 - Covers retry when Gutenberg is busy, then fall back to a gray tile
@@ -49,3 +50,12 @@ The static site is in `dist/`.
 | Download | `GET /books/{id}/download` | `download_url`, `limit`, `used`, `remaining` (429 on limit) |
 | Counter | `GET /downloads/status` | `limit`, `used`, `remaining` |
 | My Library | `GET/POST /library`, `PATCH /library/{bookId}/favorite`, `DELETE /library/{bookId}` | items `{ id, book_id, is_favorite, book }` |
+
+## AI assistant
+
+The `/assistant` page sends the conversation to `POST /api/agent/chat`. The API runs the LLM with tools that query the real library,
+and returns `{ reply, actions, tools }`. Saving a book is only proposed by the assistant; the Confirm button makes the real `POST /library` call.
+
+## Reading
+
+Click a cover, a title or the Read button to open `/read/:id`. The page text comes from `GET /api/books/{id}/read`. Previous/Next buttons or the arrow keys change pages; the last page and text size are remembered in this browser.
