@@ -128,19 +128,21 @@ export async function logout() {
 // ---------- Downloads (limits are enforced by the API, never here) ----------
 
 export async function download(book) {
+  // Open the new tab right now, inside the click: browsers block pop-ups opened after an await.
+  const tab = window.open('', '_blank')
   try {
     const d = await api(`/books/${book.id}/download`) // { download_url, limit, used, remaining }
-    const a = document.createElement('a')
-    a.href = d.download_url
-    a.target = '_blank'
-    a.rel = 'noopener'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    if (tab) {
+      tab.opener = null
+      tab.location.href = d.download_url
+    } else {
+      window.location.assign(d.download_url) // pop-ups blocked: use this tab instead
+    }
 
     store.status = { limit: d.limit, used: d.used, remaining: d.remaining }
-    notify(`Downloading “${book.title}”`)
+    notify(`Downloading “${book.title}”. If nothing starts, Project Gutenberg may be busy; try again in a minute.`)
   } catch (e) {
+    if (tab) tab.close()
     if (e.status === 429) {
       store.status = { limit: e.data.limit, used: e.data.used, remaining: 0 }
     }
