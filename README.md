@@ -59,3 +59,7 @@ and returns `{ reply, actions, tools }`. Saving a book is only proposed by the a
 ## Reading
 
 Click a cover, a title or the Read button to open `/read/:id`. The page text comes from `GET /api/books/{id}/read`. Previous/Next buttons or the arrow keys change pages; the last page and text size are remembered in this browser.
+
+## Admin dashboard
+
+`/#/admin` (shown as **Admin** in the menu and on the Account page for admin accounts). It reads `GET /api/admin/stats` and shows downloads, the 14-day chart, top books, categories, assistant usage and recent activity. Other accounts see an "Administrators only" message; the API enforces the role either way.

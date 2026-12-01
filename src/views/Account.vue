@@ -33,6 +33,7 @@ async function signOut() {
 
     <div class="stack">
       <template v-if="store.user">
+        <RouterLink v-if="store.user.role === 'admin'" to="/admin" class="btn solid">Admin dashboard</RouterLink>
         <button class="btn ghost" @click="signOut">Log out</button>
       </template>
       <template v-else>

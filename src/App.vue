@@ -25,6 +25,7 @@ async function signOut() {
       <RouterLink to="/library">My Library</RouterLink>
       <RouterLink to="/assistant">Assistant</RouterLink>
       <RouterLink to="/account">Account</RouterLink>
+      <RouterLink v-if="store.user?.role === 'admin'" to="/admin">Admin</RouterLink>
     </nav>
     <div class="account">
       <span v-if="counter" class="counter">{{ counter }}</span>
