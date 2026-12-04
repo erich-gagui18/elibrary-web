@@ -17,7 +17,7 @@ export default createRouter({
     { path: '/read/:id', component: Reader },
     { path: '/assistant', component: Chat },
     { path: '/account', component: Account },
-    { path: '/admin', component: Admin },
+    { path: '/admin', component: Admin, meta: { auth: true } },
     { path: '/library', component: Library, meta: { auth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
