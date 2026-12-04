@@ -121,7 +121,15 @@ export const needsConfirmation = () =>
 
 /** Called right after register / login. Never blocks the login if Firebase is unreachable. */
 export async function startEmailConfirmation(email, password, sendNow) {
-  if (!firebaseEnabled || !needsConfirmation()) return
+  if (!firebaseEnabled || !needsConfirmation()) {
+    // Browser console (F12) tells which condition stopped it.
+    console.info('[email-confirm] skipped', {
+      firebaseEnabled, // false = the site was built without the VITE_FIREBASE_* values
+      verification_required: store.user?.verification_required, // false/undefined = the API has the switch off or is not redeployed
+      email_verified: store.user?.email_verified,
+    })
+    return
+  }
   try {
     await signInOrCreate(email, password)
     if (sendNow) {
