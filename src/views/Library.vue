@@ -51,7 +51,7 @@ onMounted(loadLibrary)
         </div>
         <div class="row-actions">
           <RouterLink :to="`/read/${i.book_id}`" class="btn solid small">Read</RouterLink>
-          <button class="btn ghost small" @click="download(i.book)">Download</button>
+          <button class="btn ghost small" :disabled="store.exporting === i.book.id" @click="download(i.book)">{{ store.exporting === i.book.id ? 'Preparing…' : 'Download PDF' }}</button>
           <button class="btn ghost small" :aria-pressed="i.is_favorite" @click="toggleFavorite(i.book_id)">
             {{ i.is_favorite ? 'Unfavorite' : 'Favorite' }}
           </button>

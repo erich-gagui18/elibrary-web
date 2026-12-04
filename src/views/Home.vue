@@ -79,7 +79,7 @@ function save(book) {
   <section class="hero">
     <h1>Free books, yours to keep.</h1>
     <p class="lede">
-      Search public-domain classics and download them as EPUB.
+      Search public-domain classics and download them as PDF.
       <template v-if="!store.user">Guests get 5 downloads. A free account gets 10.</template>
     </p>
     <label class="search">
@@ -122,7 +122,7 @@ function save(book) {
         <p class="cat">{{ b.category }}</p>
         <div class="actions">
           <RouterLink :to="`/read/${b.id}`" class="btn solid small">Read</RouterLink>
-          <button class="btn ghost small" @click="download(b)">Download</button>
+          <button class="btn ghost small" :disabled="store.exporting === b.id" @click="download(b)">{{ store.exporting === b.id ? 'Preparing…' : 'Download PDF' }}</button>
           <button class="btn ghost small" :disabled="isSaved(b.id)" @click="save(b)">
             {{ isSaved(b.id) ? 'Saved' : 'Save' }}
           </button>

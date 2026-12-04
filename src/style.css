@@ -263,3 +263,35 @@ main { min-height: 70vh; }
 .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; font-size: 0.9rem; }
 .book-form { display: grid; gap: 0.7rem; border: 1px solid var(--ink); padding: 1rem; }
 .book-form label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+
+/* ---------- Admin cleanup: tabs, short titles, loading states ---------- */
+.tabs { display: flex; gap: 0.25rem; margin-top: 1.1rem; border-bottom: 1px solid var(--g3); overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 0.6rem 1rem; font: 600 0.95rem var(--sans); color: var(--g4); cursor: pointer; white-space: nowrap; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.bar-head, .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; }
+.skeleton { min-height: 104px; background: linear-gradient(90deg, var(--g2), var(--g1), var(--g2)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-color: var(--g2); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* long titles: two lines at most, full title on hover */
+.rank { counter-reset: rank; }
+.rank li { counter-increment: rank; min-width: 0; }
+.rank-head { align-items: baseline; gap: 0.6rem; }
+.rank-head::before { content: counter(rank); flex: 0 0 1.3em; font: 600 0.8rem var(--sans); color: var(--g4); }
+.rank-head .rank-name { flex: 1; min-width: 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
+.rank-head b { flex: none; font-variant-numeric: tabular-nums; }
+.plain li { align-items: baseline; }
+.clip { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plain li > .clip { flex: 1 1 14rem; min-width: 0; }
+.admin td.title-cell { min-width: 0; max-width: 22rem; }
+.admin .clip.narrow { max-width: 12rem; }
+.admin .muted[colspan], .admin td.muted { text-align: center; padding: 1rem; }
+
+/* ---------- Reader: same layout as the PDF ---------- */
+.title-block { text-align: center; padding: 1.2rem 0 2rem; border-bottom: 1px solid var(--g2); margin-bottom: 1.6rem; }
+.title-block h2 { font-size: 1.7em; line-height: 1.2; margin: 0 0 0.4em; }
+.title-block .subtitle { font-style: italic; margin: 0 0 1em; }
+.title-block .byline { margin: 0; font-size: 1.1em; }
+.page .chapter { text-align: center; font-size: 1.25em; line-height: 1.3; margin: 1.8em 0 0.9em; }

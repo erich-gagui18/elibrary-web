@@ -63,3 +63,7 @@ Click a cover, a title or the Read button to open `/read/:id`. The page text com
 ## Admin dashboard
 
 `/#/admin` (shown as **Admin** in the menu and on the Account page for admin accounts). It reads `GET /api/admin/stats` and shows downloads, the 14-day chart, top books, categories, assistant usage and recent activity. Other accounts see an "Administrators only" message; the API enforces the role either way.
+
+## PDF downloads
+
+**Download PDF** asks the API (`GET /api/books/{id}/download`) for permission, which checks the limit, makes sure the book text is available and counts the download. The PDF itself is then built in the browser (`src/pdf.js`, using jsPDF) from `GET /api/books/{id}/text`, the same text the reader shows, so the reader and the PDF are the same copy. Run `npm install` once after pulling, because `jspdf` is a new dependency. The PDF uses a built-in font, so curly quotes and dashes become plain ones and letters outside Latin-1 are simplified.

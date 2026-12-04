@@ -3,19 +3,22 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../api'
 import { store, notify } from '../store'
+import { shortTitle } from '../format'
 
 const isAdmin = computed(() => store.user?.role === 'admin')
 
 // ---------- Analytics ----------
 const stats = ref(null)
 const loading = ref(false)
+const statsError = ref('')
 
 async function loadStats() {
   loading.value = true
+  statsError.value = ''
   try {
     stats.value = await api('/admin/stats')
   } catch (e) {
-    notify(e.message)
+    statsError.value = e.message
   } finally {
     loading.value = false
   }
@@ -38,6 +41,7 @@ const memberShare = computed(() => {
   const total = (t.value.downloads_member || 0) + (t.value.downloads_guest || 0)
   return total ? Math.round(((t.value.downloads_member || 0) / total) * 100) : 0
 })
+const week = computed(() => days.value.slice(-7).reduce((sum, d) => sum + d.downloads, 0))
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const when = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -122,7 +126,7 @@ async function saveBook() {
 }
 
 async function removeBook(b) {
-  if (!confirm(`Delete “${b.title}” from the catalog? It will also leave every member's library.`)) return
+  if (!confirm(`Delete “${shortTitle(b.title)}” from the catalog? It will also leave every member's library.`)) return
   try {
     await api(`/admin/books/${b.id}`, { method: 'DELETE' })
     notify('Book deleted')
@@ -132,12 +136,24 @@ async function removeBook(b) {
   }
 }
 
-onMounted(() => {
-  if (isAdmin.value) {
-    loadStats()
+// ---------- Tabs: the lists load only when their tab is opened ----------
+const tab = ref('overview')
+const loaded = reactive({ members: false, catalog: false })
+function openTab(name) {
+  tab.value = name
+  if (name === 'members' && !loaded.members) {
+    loaded.members = true
     loadUsers()
+  }
+  if (name === 'catalog' && !loaded.catalog) {
+    loaded.catalog = true
     loadBooks()
   }
+}
+const tabs = [['overview', 'Overview'], ['members', 'Members'], ['catalog', 'Catalog']]
+
+onMounted(() => {
+  if (isAdmin.value) loadStats()
 })
 </script>
 
@@ -149,79 +165,108 @@ onMounted(() => {
   </section>
 
   <template v-else>
-    <section class="hero">
+    <section class="hero admin-hero">
       <h1>Admin dashboard</h1>
       <p class="lede">Usage, members and the catalog, live from the same API the app uses.</p>
-      <button class="btn ghost" :disabled="loading" @click="loadStats">{{ loading ? 'Refreshing…' : 'Refresh' }}</button>
+      <div class="tabs" role="tablist" aria-label="Dashboard sections">
+        <button
+          v-for="t2 in tabs" :key="t2[0]" role="tab" :aria-selected="tab === t2[0]"
+          :class="{ on: tab === t2[0] }" @click="openTab(t2[0])"
+        >{{ t2[1] }}</button>
+      </div>
     </section>
 
     <section class="admin">
-      <!-- Totals -->
-      <div class="stat-grid">
-        <div v-for="c in cards" :key="c[0]" class="stat">
-          <span class="stat-label">{{ c[0] }}</span>
-          <strong class="stat-num">{{ c[1] ?? '–' }}</strong>
-          <span class="stat-sub">{{ c[2] }}</span>
+      <!-- ================= Overview ================= -->
+      <template v-if="tab === 'overview'">
+        <div class="bar-head">
+          <p class="muted" role="status">{{ loading ? 'Refreshing…' : statsError ? '' : 'Up to date' }}</p>
+          <button class="btn ghost small" :disabled="loading" @click="loadStats">Refresh</button>
         </div>
-      </div>
 
-      <!-- Downloads per day -->
-      <div class="panel">
-        <h2>Downloads, last 14 days</h2>
-        <div class="bars" role="img" :aria-label="`Downloads per day, highest ${maxDay}`">
-          <div v-for="d in days" :key="d.date" class="bar-col" :title="`${dayLabel(d.date)}: ${d.downloads}`">
-            <span class="bar-val">{{ d.downloads || '' }}</span>
-            <span class="bar" :style="{ height: (d.downloads / maxDay) * 100 + '%' }"></span>
-            <span class="bar-day">{{ Number(d.date.slice(8)) }}</span>
+        <div v-if="statsError" class="notice" role="alert">
+          {{ statsError }}
+          <button class="btn ghost small" @click="loadStats">Try again</button>
+        </div>
+
+        <div class="stat-grid">
+          <template v-if="stats">
+            <div v-for="c in cards" :key="c[0]" class="stat">
+              <span class="stat-label">{{ c[0] }}</span>
+              <strong class="stat-num">{{ c[1] ?? '–' }}</strong>
+              <span class="stat-sub">{{ c[2] }}</span>
+            </div>
+          </template>
+          <template v-else-if="!statsError">
+            <div v-for="n in 5" :key="n" class="stat skeleton" aria-hidden="true"></div>
+          </template>
+        </div>
+
+        <template v-if="stats">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Downloads, last 14 days</h2>
+              <span class="muted">{{ week }} in the last 7 days</span>
+            </div>
+            <div class="bars" role="img" :aria-label="`Downloads per day, highest ${maxDay}`">
+              <div v-for="d in days" :key="d.date" class="bar-col" :title="`${dayLabel(d.date)}: ${d.downloads}`">
+                <span class="bar-val">{{ d.downloads || '' }}</span>
+                <span class="bar" :style="{ height: (d.downloads / maxDay) * 100 + '%' }"></span>
+                <span class="bar-day">{{ Number(d.date.slice(8)) }}</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="two">
-        <!-- Top books -->
-        <div class="panel">
-          <h2>Most downloaded books</h2>
-          <p v-if="!stats?.top_books?.length" class="muted">No downloads yet.</p>
-          <ol class="rank">
-            <li v-for="b in stats?.top_books || []" :key="b.book_id">
-              <div class="rank-head"><span>{{ b.title }}</span><b>{{ b.downloads }}</b></div>
-              <div class="meter"><span :style="{ width: (b.downloads / maxTop) * 100 + '%' }"></span></div>
-            </li>
-          </ol>
-        </div>
+          <div class="two">
+            <div class="panel">
+              <h2>Most downloaded books</h2>
+              <p v-if="!stats.top_books?.length" class="muted">No downloads yet.</p>
+              <ol class="rank">
+                <li v-for="b in stats.top_books || []" :key="b.book_id">
+                  <div class="rank-head">
+                    <span class="rank-name" :title="b.title">{{ shortTitle(b.title) }}</span>
+                    <b>{{ b.downloads }}</b>
+                  </div>
+                  <div class="meter"><span :style="{ width: (b.downloads / maxTop) * 100 + '%' }"></span></div>
+                </li>
+              </ol>
+            </div>
 
-        <!-- Categories + member vs guest -->
-        <div class="panel">
-          <h2>Downloads by category</h2>
-          <p v-if="!stats?.downloads_by_category?.length" class="muted">No downloads yet.</p>
-          <ol class="rank">
-            <li v-for="c in stats?.downloads_by_category || []" :key="c.category">
-              <div class="rank-head"><span>{{ c.category }}</span><b>{{ c.downloads }}</b></div>
-              <div class="meter"><span :style="{ width: (c.downloads / maxCat) * 100 + '%' }"></span></div>
-            </li>
-          </ol>
-          <h3 class="sub">Members vs guests</h3>
-          <div class="split" :aria-label="`${memberShare}% of downloads are by members`">
-            <span :style="{ width: memberShare + '%' }"></span>
+            <div class="panel">
+              <h2>Downloads by category</h2>
+              <p v-if="!stats.downloads_by_category?.length" class="muted">No downloads yet.</p>
+              <ol class="rank">
+                <li v-for="c in stats.downloads_by_category || []" :key="c.category">
+                  <div class="rank-head">
+                    <span class="rank-name" :title="c.category">{{ c.category }}</span>
+                    <b>{{ c.downloads }}</b>
+                  </div>
+                  <div class="meter"><span :style="{ width: (c.downloads / maxCat) * 100 + '%' }"></span></div>
+                </li>
+              </ol>
+              <h3 class="sub">Members vs guests</h3>
+              <div class="split" :aria-label="`${memberShare}% of downloads are by members`">
+                <span :style="{ width: memberShare + '%' }"></span>
+              </div>
+              <p class="muted">{{ t.downloads_member || 0 }} by members · {{ t.downloads_guest || 0 }} by guests</p>
+            </div>
           </div>
-          <p class="muted">{{ t.downloads_member || 0 }} by members · {{ t.downloads_guest || 0 }} by guests</p>
-        </div>
-      </div>
 
-      <!-- Recent -->
-      <div class="panel">
-        <h2>Recent downloads</h2>
-        <p v-if="!stats?.recent_downloads?.length" class="muted">Nothing downloaded yet.</p>
-        <ul class="plain">
-          <li v-for="(r, i) in stats?.recent_downloads || []" :key="i">
-            <span>{{ r.book }}</span>
-            <span class="muted">{{ r.who }}{{ r.guest ? '' : ' (member)' }} · {{ when(r.at) }}</span>
-          </li>
-        </ul>
-      </div>
+          <div class="panel">
+            <h2>Recent downloads</h2>
+            <p v-if="!stats.recent_downloads?.length" class="muted">Nothing downloaded yet.</p>
+            <ul class="plain">
+              <li v-for="(r, i) in stats.recent_downloads || []" :key="i">
+                <span class="clip" :title="r.book">{{ shortTitle(r.book) }}</span>
+                <span class="muted">{{ r.who }}{{ r.guest ? ' (guest)' : ' (member)' }} · {{ when(r.at) }}</span>
+              </li>
+            </ul>
+          </div>
+        </template>
+      </template>
 
-      <!-- Users -->
-      <div class="panel">
+      <!-- ================= Members ================= -->
+      <div v-if="tab === 'members'" class="panel">
         <h2>Members <span class="muted">({{ users.total }})</span></h2>
         <form class="inline-search" @submit.prevent="loadUsers(1)">
           <label class="sr" for="uq">Search members</label>
@@ -246,6 +291,7 @@ onMounted(() => {
                 </td>
                 <td><button class="link-btn" :disabled="u.id === store.user.id" @click="removeUser(u)">Delete</button></td>
               </tr>
+              <tr v-if="!users.data.length"><td colspan="7" class="muted">No members found.</td></tr>
             </tbody>
           </table>
         </div>
@@ -256,8 +302,8 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Books -->
-      <div class="panel">
+      <!-- ================= Catalog ================= -->
+      <div v-if="tab === 'catalog'" class="panel">
         <h2>Catalog <span class="muted">({{ books.total }} books)</span></h2>
         <div class="row-gap">
           <form class="inline-search" @submit.prevent="loadBooks(1)">
@@ -273,9 +319,9 @@ onMounted(() => {
           <label>Title <input v-model="form.title" required maxlength="255" /></label>
           <label>Author <input v-model="form.author" required maxlength="255" /></label>
           <label>Category <input v-model="form.category" required maxlength="120" /></label>
-          <label>Download link (EPUB) <input v-model="form.file_url" required type="url" placeholder="https://…" /></label>
+          <label>Source link (Gutenberg page or EPUB) <input v-model="form.file_url" required type="url" placeholder="https://…" /></label>
           <label>Cover image link <input v-model="form.cover_url" type="url" placeholder="https://… (optional)" /></label>
-          <label>Gutenberg id <input v-model="form.gutenberg_id" type="number" min="1" placeholder="needed for the in-app reader" /></label>
+          <label>Gutenberg id <input v-model="form.gutenberg_id" type="number" min="1" placeholder="needed for reading and the PDF download" /></label>
           <label>Language <input v-model="form.language" maxlength="10" /></label>
           <label>Description <textarea v-model="form.description" rows="3" maxlength="5000"></textarea></label>
           <div class="row-gap">
@@ -289,14 +335,15 @@ onMounted(() => {
             <thead><tr><th>Title</th><th>Author</th><th>Category</th><th></th></tr></thead>
             <tbody>
               <tr v-for="b in books.data" :key="b.id">
-                <td>{{ b.title }}</td>
-                <td>{{ b.author }}</td>
+                <td class="title-cell"><span class="clip" :title="b.title">{{ shortTitle(b.title) }}</span></td>
+                <td><span class="clip narrow" :title="b.author">{{ b.author }}</span></td>
                 <td>{{ b.category }}</td>
                 <td class="actions">
                   <button class="link-btn" @click="startEdit(b)">Edit</button>
                   <button class="link-btn" @click="removeBook(b)">Delete</button>
                 </td>
               </tr>
+              <tr v-if="!books.data.length"><td colspan="4" class="muted">No books found.</td></tr>
             </tbody>
           </table>
         </div>

@@ -1,7 +1,8 @@
 import { reactive } from 'vue'
 import { api, session, saveSession } from './api'
+import { shortTitle } from './format'
 
-export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [] })
+export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [], exporting: null })
 
 let toastTimer
 export function notify(message) {
@@ -128,25 +129,30 @@ export async function logout() {
 // ---------- Downloads (limits are enforced by the API, never here) ----------
 
 export async function download(book) {
-  // Open the new tab right now, inside the click: browsers block pop-ups opened after an await.
-  const tab = window.open('', '_blank')
+  if (store.exporting) {
+    notify('Another PDF is still being prepared. One moment.')
+    return
+  }
+  store.exporting = book.id
+  const name = shortTitle(book.title)
   try {
-    const d = await api(`/books/${book.id}/download`) // { download_url, limit, used, remaining }
-    if (tab) {
-      tab.opener = null
-      tab.location.href = d.download_url
-    } else {
-      window.location.assign(d.download_url) // pop-ups blocked: use this tab instead
-    }
-
+    // 1. The API checks the limit, makes sure the text is available, and counts the download.
+    const d = await api(`/books/${book.id}/download`) // { format: 'pdf', limit, used, remaining }
     store.status = { limit: d.limit, used: d.used, remaining: d.remaining }
-    notify(`Downloading “${book.title}”. If nothing starts, Project Gutenberg may be busy; try again in a minute.`)
+
+    // 2. The PDF is built here from the same text the reader shows.
+    notify(`Preparing “${name}” as a PDF…`)
+    const text = await api(`/books/${book.id}/text`) // { title, author, text }
+    const { savePdf } = await import('./pdf')
+    await savePdf(text)
+    notify(`Saved “${name}” as a PDF.`)
   } catch (e) {
-    if (tab) tab.close()
     if (e.status === 429) {
       store.status = { limit: e.data.limit, used: e.data.used, remaining: 0 }
     }
     notify(e.message) // the API's own message, e.g. "Guest download limit reached (5). Register to get more."
+  } finally {
+    store.exporting = null
   }
 }
 

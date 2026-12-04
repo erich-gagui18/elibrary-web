@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { api } from '../api'
+import { splitTitle, shortTitle, parseBlocks } from '../format'
 
 const route = useRoute()
 const id = route.params.id
@@ -18,6 +19,10 @@ const set = (k, v) => {
   try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked: reading still works */ }
 }
 const size = ref(get('el_size', 1.15))
+
+// Same blocks as the PDF: headings and paragraphs from the same text.
+const blocks = computed(() => parseBlocks(data.value?.text ?? ''))
+const parts = computed(() => splitTitle(data.value?.title ?? ''))
 
 async function load(page) {
   loading.value = true
@@ -59,7 +64,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keys))
     <header class="reader-bar">
       <RouterLink to="/" class="btn ghost small">Back</RouterLink>
       <div class="reader-title">
-        <h1>{{ data?.title ?? 'Loading…' }}</h1>
+        <h1 :title="data?.title">{{ data ? shortTitle(data.title) : 'Loading…' }}</h1>
         <p v-if="data" class="author">{{ data.author }}</p>
       </div>
       <div class="reader-size">
@@ -75,7 +80,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keys))
     <p v-else-if="loading && !data" class="count">Loading the book. The first page can take a few seconds.</p>
 
     <article v-if="data" class="page" :style="{ fontSize: size + 'rem' }" :aria-busy="loading">
-      <p v-for="(para, i) in data.text.split('\n\n')" :key="i">{{ para }}</p>
+      <header v-if="data.page === 1" class="title-block">
+        <h2>{{ parts.main }}</h2>
+        <p v-if="parts.sub" class="subtitle">{{ parts.sub }}</p>
+        <p class="byline">{{ data.author }}</p>
+      </header>
+      <template v-for="(b, i) in blocks" :key="i">
+        <h3 v-if="b.heading" class="chapter">{{ b.text }}</h3>
+        <p v-else>{{ b.text }}</p>
+      </template>
     </article>
 
     <nav v-if="data" class="pager" aria-label="Pages">
