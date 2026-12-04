@@ -26,6 +26,17 @@ function sdk() {
   return loaded
 }
 
+/** Waits until Firebase has restored the signed-in person. Older SDK versions (9.x) have no authStateReady(). */
+function ready(auth) {
+  if (typeof auth.authStateReady === 'function') return auth.authStateReady()
+  return new Promise((resolve) => {
+    const off = auth.onAuthStateChanged(() => {
+      off()
+      resolve()
+    })
+  })
+}
+
 /** Plain-language text for Firebase errors. */
 export function firebaseMessage(e) {
   switch (e?.code) {
@@ -63,7 +74,7 @@ export async function signInOrCreate(email, password) {
 
 export async function sendConfirmation() {
   const f = await sdk()
-  await f.auth.authStateReady()
+  await ready(f.auth)
   if (!f.auth.currentUser) throw new Error('Log out and log in again, then press Resend.')
   await f.sendEmailVerification(f.auth.currentUser)
 }
@@ -71,7 +82,7 @@ export async function sendConfirmation() {
 /** The Firebase ID token if the person has clicked the link, otherwise null. */
 export async function confirmedToken() {
   const f = await sdk()
-  await f.auth.authStateReady()
+  await ready(f.auth)
   const u = f.auth.currentUser
   if (!u) return null
   await u.reload()
