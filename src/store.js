@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { api, session, saveSession } from './api'
+import { firebaseEnabled, signInOrCreate, sendConfirmation, confirmedToken, firebaseSignOut, firebaseMessage } from './firebase'
 import { shortTitle } from './format'
 
 export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [], exporting: null })
@@ -113,12 +114,60 @@ export async function register({ name, email, password, password_confirmation })
   )
 }
 
+// ---------- Email confirmation (Firebase sends the email; the API records the result) ----------
+
+export const needsConfirmation = () =>
+  !!store.user && !!store.user.verification_required && !store.user.email_verified
+
+/** Called right after register / login. Never blocks the login if Firebase is unreachable. */
+export async function startEmailConfirmation(email, password, sendNow) {
+  if (!firebaseEnabled || !needsConfirmation()) return
+  try {
+    await signInOrCreate(email, password)
+    if (sendNow) {
+      await sendConfirmation()
+      notify(`We sent a confirmation link to ${email}. Open it, then come back here.`)
+    }
+  } catch (e) {
+    notify(`Logged in, but the confirmation email could not be sent. ${firebaseMessage(e)}`)
+  }
+}
+
+/** True when the email is now confirmed. `quiet` hides "not confirmed yet" messages. */
+export async function checkEmailConfirmed(quiet = false) {
+  if (!firebaseEnabled || !needsConfirmation()) return false
+  try {
+    const token = await confirmedToken()
+    if (!token) {
+      if (!quiet) notify('Not confirmed yet. Open the link in your email, then press this again.')
+      return false
+    }
+    const d = await api('/auth/verify-email', { method: 'POST', body: { id_token: token } })
+    store.user = d.user
+    notify('Email confirmed. Thank you!')
+    return true
+  } catch (e) {
+    if (!quiet) notify(e.message || firebaseMessage(e))
+    return false
+  }
+}
+
+export async function resendConfirmation() {
+  try {
+    await sendConfirmation()
+    notify('Confirmation email sent again. Check your inbox and spam folder.')
+  } catch (e) {
+    notify(firebaseMessage(e))
+  }
+}
+
 export async function logout() {
   try {
     await api('/logout', { method: 'POST' })
   } catch {
     /* token already invalid: still clear it locally */
   }
+  firebaseSignOut().catch(() => {})
   saveSession(null, session.guest)
   store.user = null
   store.library = []

@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, computed } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
-import { login, register } from '../store'
+import { login, register, startEmailConfirmation } from '../store'
 
 const props = defineProps({ mode: { type: String, default: 'login' } })
 const router = useRouter()
@@ -23,6 +23,7 @@ async function submit() {
   try {
     if (isRegister.value) await register(form)
     else await login(form)
+    await startEmailConfirmation(form.email, form.password, isRegister.value)
     router.push(back.value)
   } catch (e) {
     error.value = e.message

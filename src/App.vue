@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
-import { store, logout } from './store'
+import { onMounted, onBeforeUnmount, watch, ref } from 'vue'
+import { store, logout, needsConfirmation, checkEmailConfirmed, resendConfirmation } from './store'
 
 const router = useRouter()
 
@@ -10,6 +11,20 @@ const counter = computed(() => {
   if (!s) return ''
   return `${store.user ? 'Member' : 'Guest'}: ${s.remaining} of ${s.limit} downloads left`
 })
+
+const needsEmail = computed(() => needsConfirmation())
+const checking = ref(false)
+
+async function checkNow() {
+  checking.value = true
+  await checkEmailConfirmed(false)
+  checking.value = false
+}
+// Coming back from the email tab confirms automatically.
+const onFocus = () => needsEmail.value && checkEmailConfirmed(true)
+watch(needsEmail, (v) => v && checkEmailConfirmed(true), { immediate: true })
+onMounted(() => window.addEventListener('focus', onFocus))
+onBeforeUnmount(() => window.removeEventListener('focus', onFocus))
 
 async function signOut() {
   await logout()
@@ -39,6 +54,17 @@ async function signOut() {
       </template>
     </div>
   </header>
+
+  <div v-if="needsEmail" class="confirm-bar" role="status">
+    <span>
+      <b>Confirm your email.</b>
+      We sent a link to {{ store.user.email }}. Until you open it you can browse and read, but not save books or download.
+    </span>
+    <span class="confirm-actions">
+      <button class="btn solid" :disabled="checking" @click="checkNow">{{ checking ? 'Checking…' : "I've confirmed" }}</button>
+      <button class="btn ghost" @click="resendConfirmation">Resend email</button>
+    </span>
+  </div>
 
   <main>
     <RouterView />
