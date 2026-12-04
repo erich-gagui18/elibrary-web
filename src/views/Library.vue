@@ -8,7 +8,14 @@ const onlyFavorites = ref(false)
 const favorites = computed(() => store.library.filter((i) => i.is_favorite))
 const items = computed(() => (onlyFavorites.value ? favorites.value : store.library))
 
-onMounted(loadLibrary)
+const loading = ref(true)
+onMounted(async () => {
+  try {
+    await loadLibrary()
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -27,7 +34,19 @@ onMounted(loadLibrary)
       </button>
     </div>
 
-    <div v-if="!items.length" class="empty left">
+    <ul v-if="loading && !store.library.length" class="shelf" aria-hidden="true">
+      <li v-for="n in 4" :key="n" class="shelf-row">
+        <div class="thumb"><span class="skel sk-fill"></span></div>
+        <div class="info">
+          <span class="skel sk-line w70"></span>
+          <span class="skel sk-line w40"></span>
+          <span class="skel sk-line w20"></span>
+        </div>
+      </li>
+    </ul>
+
+    <div v-else-if="!items.length" class="empty left">
+      <img src="/logo-mark.png" class="empty-mark" alt="" width="56" height="56" />
       <template v-if="onlyFavorites">
         <h2>No favorites yet</h2>
         <p>Mark a saved book as a favorite and it will show up here.</p>

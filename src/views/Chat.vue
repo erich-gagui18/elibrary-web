@@ -42,6 +42,7 @@ const examples = ['Recommend a short adventure book', 'Compare Dracula and Frank
   <section class="catalog chat">
     <div ref="box" class="log" aria-live="polite">
       <div v-if="!store.chat.length" class="empty left">
+        <img src="/logo-mark.png" class="empty-mark" alt="" width="56" height="56" />
         <p>Try one of these:</p>
         <p class="examples">
           <button v-for="e in examples" :key="e" class="btn ghost small" @click="ask(e)">{{ e }}</button>
@@ -49,7 +50,10 @@ const examples = ['Recommend a short adventure book', 'Compare Dracula and Frank
       </div>
 
       <div v-for="(m, i) in store.chat" :key="i" class="msg" :class="[m.role, { error: m.error }]">
-        <p>{{ m.pending ? 'Thinking…' : m.content }}</p>
+        <p>
+          <span v-if="m.pending" class="typing" role="status" aria-label="The assistant is thinking"><i></i><i></i><i></i></span>
+          <template v-else>{{ m.content }}</template>
+        </p>
         <div v-if="m.actions?.length" class="msg-actions">
           <button
             v-for="a in m.actions"

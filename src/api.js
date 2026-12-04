@@ -1,5 +1,7 @@
 // Thin fetch wrapper. Sends the Sanctum token when logged in,
 // otherwise the guest token, so the backend can enforce download limits.
+import { busy } from './busy'
+
 const BASE = import.meta.env.VITE_API_URL || '/api'
 
 export const session = {
@@ -23,7 +25,17 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, params } = {}) {
+/** Every request goes through here, so the top loading bar knows when something is loading. */
+export async function api(path, options) {
+  busy.n++
+  try {
+    return await request(path, options)
+  } finally {
+    busy.n--
+  }
+}
+
+async function request(path, { method = 'GET', body, params } = {}) {
   let url = BASE + path
   if (params) {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))

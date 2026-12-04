@@ -35,6 +35,7 @@ async function submit() {
 
 <template>
   <section class="auth">
+    <img src="/logo-mark.png" class="auth-mark" alt="" width="56" height="56" />
     <h1>{{ isRegister ? 'Create your account' : 'Welcome back' }}</h1>
     <p class="lede">
       {{ isRegister ? 'Accounts get 10 downloads instead of 5, plus a library that follows you across devices.' : 'Log in to use your 10 downloads and your library.' }}

@@ -15,3 +15,12 @@ router.beforeEach(async (to) => {
 })
 
 createApp(App).use(router).mount('#app')
+
+// Fade the splash out once the session check is done (or after 4 s at most).
+const boot = document.getElementById('boot')
+Promise.race([ready, new Promise((r) => setTimeout(r, 4000))]).then(() => {
+  requestAnimationFrame(() => {
+    boot?.classList.add('done')
+    setTimeout(() => boot?.remove(), 450)
+  })
+})

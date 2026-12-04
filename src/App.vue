@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { onMounted, onBeforeUnmount, watch, ref } from 'vue'
 import { store, logout, needsConfirmation, checkEmailConfirmed, resendConfirmation } from './store'
+import { busy } from './busy'
 
 const router = useRouter()
 
@@ -26,6 +27,18 @@ watch(needsEmail, (v) => v && checkEmailConfirmed(true), { immediate: true })
 onMounted(() => window.addEventListener('focus', onFocus))
 onBeforeUnmount(() => window.removeEventListener('focus', onFocus))
 
+// Thin loading bar at the top while the API is working (appears only after 150 ms, so quick requests do not flash it).
+const barOn = ref(false)
+let barTimer
+watch(
+  () => busy.n,
+  (n) => {
+    clearTimeout(barTimer)
+    if (n > 0) barTimer = setTimeout(() => (barOn.value = true), 150)
+    else barOn.value = false
+  }
+)
+
 async function signOut() {
   await logout()
   router.push('/')
@@ -33,8 +46,13 @@ async function signOut() {
 </script>
 
 <template>
+  <div class="topbar" :class="{ on: barOn }" aria-hidden="true"></div>
+
   <header class="top">
-    <RouterLink to="/" class="brand">E-Library</RouterLink>
+    <RouterLink to="/" class="brand">
+      <img src="/logo-mark.png" class="brand-mark" alt="" width="28" height="28" />
+      <span>E-Library</span>
+    </RouterLink>
     <nav aria-label="Main">
       <RouterLink to="/">Catalog</RouterLink>
       <RouterLink to="/library">My Library</RouterLink>
@@ -71,6 +89,7 @@ async function signOut() {
   </main>
 
   <footer class="foot">
+    <img src="/logo-mark.png" class="foot-mark" alt="" width="22" height="22" />
     Books come from Project Gutenberg. Every title is in the public domain.
   </footer>
 

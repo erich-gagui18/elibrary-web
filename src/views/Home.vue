@@ -106,13 +106,25 @@ function save(book) {
     <p v-else-if="!loading" class="count">
       {{ total }} {{ total === 1 ? 'book' : 'books' }}<template v-if="q"> matching “{{ q }}”</template>
     </p>
+    <p v-else-if="!books.length" class="count" aria-hidden="true"><span class="skel sk-line w20"></span></p>
 
     <div v-if="!loading && !error && !books.length" class="empty">
+      <img src="/logo-mark.png" class="empty-mark" alt="" width="56" height="56" />
       <h2>No books found</h2>
       <p>Try a different title or author, or choose another category.</p>
     </div>
 
-    <div class="grid" :aria-busy="loading">
+    <!-- Skeleton cards while the first books load (same shape as the real cards) -->
+    <div v-if="loading && !books.length && !error" class="grid" aria-hidden="true">
+      <article v-for="n in 8" :key="n" class="book">
+        <span class="skel sk-cover"></span>
+        <span class="skel sk-line w80"></span>
+        <span class="skel sk-line w50"></span>
+        <span class="skel sk-btn"></span>
+      </article>
+    </div>
+
+    <div v-else class="grid" :aria-busy="loading">
       <article v-for="b in books" :key="b.id" class="book">
         <RouterLink :to="`/read/${b.id}`" class="cover cover-link" :title="`Read ${b.title}`">
           <img :src="b.cover_url" :alt="`Cover of ${b.title}`" loading="lazy" referrerpolicy="no-referrer" @error="coverFailed" />

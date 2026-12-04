@@ -77,7 +77,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keys))
       {{ error }}
       <button class="btn ghost small" @click="load(data?.page ?? 1)">Try again</button>
     </p>
-    <p v-else-if="loading && !data" class="count">Loading the book. The first page can take a few seconds.</p>
+    <div v-else-if="loading && !data" class="page" aria-busy="true">
+      <p class="count">Opening the book. The first page can take a few seconds.</p>
+      <div class="title-block">
+        <span class="skel sk-line w60 center"></span>
+        <span class="skel sk-line w40 center"></span>
+      </div>
+      <span v-for="n in 14" :key="n" class="skel sk-line" :class="n % 5 === 0 ? 'w40' : n % 3 === 0 ? 'w90' : 'w100'"></span>
+    </div>
 
     <article v-if="data" class="page" :style="{ fontSize: size + 'rem' }" :aria-busy="loading">
       <header v-if="data.page === 1" class="title-block">
