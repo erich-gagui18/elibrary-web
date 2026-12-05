@@ -1,6 +1,8 @@
 <script setup>
 import { ref, nextTick } from 'vue'
 import { store, askAssistant, saveBook, isSaved } from '../store'
+import RichText from '../RichText.vue'
+import { toolSummary } from '../format'
 
 const text = ref('')
 const busy = ref(false)
@@ -50,10 +52,11 @@ const examples = ['Recommend a short adventure book', 'Compare Dracula and Frank
       </div>
 
       <div v-for="(m, i) in store.chat" :key="i" class="msg" :class="[m.role, { error: m.error }]">
-        <p>
-          <span v-if="m.pending" class="typing" role="status" aria-label="The assistant is thinking"><i></i><i></i><i></i></span>
-          <template v-else>{{ m.content }}</template>
+        <p v-if="m.pending">
+          <span class="typing" role="status" aria-label="The assistant is thinking"><i></i><i></i><i></i></span>
         </p>
+        <RichText v-else-if="m.role === 'assistant' && !m.error" :text="m.content" />
+        <p v-else>{{ m.content }}</p>
         <div v-if="m.actions?.length" class="msg-actions">
           <button
             v-for="a in m.actions"
@@ -65,7 +68,7 @@ const examples = ['Recommend a short adventure book', 'Compare Dracula and Frank
             {{ isSaved(a.book_id) ? `Saved “${a.title}”` : `Confirm: save “${a.title}”` }}
           </button>
         </div>
-        <small v-if="m.tools?.length" class="used">Used: {{ [...new Set(m.tools)].join(', ') }}</small>
+        <small v-if="toolSummary(m.tools)" class="used">{{ toolSummary(m.tools) }}</small>
       </div>
     </div>
 

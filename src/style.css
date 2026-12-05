@@ -344,3 +344,41 @@ main > * { animation: rise 0.35s ease both; }
 .empty-mark { margin-bottom: 1rem; }
 .empty:not(.left) .empty-mark { margin-left: auto; margin-right: auto; }
 .foot-mark { width: 22px; height: 22px; vertical-align: -6px; margin-right: 0.5rem; opacity: 0.8; }
+
+/* ---------- Assistant answers (bold, lists) ---------- */
+.rich p { margin: 0 0 0.55em; }
+.rich p:last-child, .rich ul:last-child, .rich ol:last-child { margin-bottom: 0; }
+.rich ul, .rich ol { margin: 0.2em 0 0.6em; padding-left: 1.3em; }
+.rich li { margin: 0.2em 0; }
+.rich-h { font-weight: 700; }
+.msg .used { display: block; margin-top: 0.5rem; color: var(--g4); font-size: 0.78rem; }
+
+/* ---------- Reader: bookmarks and go-to-page ---------- */
+.reader-bar { flex-wrap: wrap; }
+.reader-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.reader-tools .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.marks { border: 1.5px solid var(--ink); border-radius: 8px; padding: 0.8rem 1rem; margin: 1rem 0; }
+.marks ul { list-style: none; margin: 0; padding: 0; }
+.marks li { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--g2); }
+.marks li:last-child { border-bottom: 0; }
+.mark-go { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 0.15rem; }
+.mark-go span { color: var(--g4); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump { display: flex; gap: 0.5rem; justify-content: center; align-items: center; margin-top: 1.2rem; }
+.jump input { width: min(15rem, 60%); padding: 0.45rem 0.6rem; border: 1.5px solid var(--ink); border-radius: 6px; font: inherit; font-size: 0.9rem; }
+
+/* ---------- Account ---------- */
+.account { max-width: 860px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem) 3rem; display: grid; gap: 1.2rem; }
+.account .panel h2 { margin-top: 0; }
+.profile { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+.profile .who { flex: 1; min-width: 12rem; }
+.profile .who h2 { margin: 0; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 1.4rem var(--serif); flex: none; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0; }
+.pill.warn { border-style: dashed; }
+.stack.side { display: flex; flex-direction: column; gap: 0.5rem; }
+.perks { margin: 0.4rem 0 1rem; padding-left: 1.2rem; }
+.perks li { margin: 0.3rem 0; }
+.quick { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.help details { border-top: 1px solid var(--g2); padding: 0.7rem 0; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help details p { margin: 0.5rem 0 0; color: var(--g4); }

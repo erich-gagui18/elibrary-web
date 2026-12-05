@@ -22,3 +22,18 @@ export function fileName(title) {
   const base = shortTitle(title).replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ').slice(0, 60)
   return (base || 'book') + '.pdf'
 }
+
+// The assistant's tools run on the server. Their internal names are never shown to people:
+// this turns them into a plain sentence (unknown names are simply left out).
+const TOOL_LABELS = {
+  search_books: 'Searched the catalog',
+  get_book_details: 'Looked up book details',
+  compare_books: 'Compared books',
+  list_categories: 'Checked the categories',
+  my_library: 'Looked at your library',
+  save_to_library: 'Prepared a save for you to confirm',
+}
+
+export function toolSummary(names = []) {
+  return [...new Set(names)].map((n) => TOOL_LABELS[n]).filter(Boolean).join(' · ')
+}

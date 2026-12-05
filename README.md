@@ -67,3 +67,9 @@ Click a cover, a title or the Read button to open `/read/:id`. The page text com
 ## PDF downloads
 
 **Download PDF** asks the API (`GET /api/books/{id}/download`) for permission, which checks the limit, makes sure the book text is available and counts the download. The PDF itself is then built in the browser (`src/pdf.js`, using jsPDF) from `GET /api/books/{id}/text`, the same text the reader shows, so the reader and the PDF are the same copy. Run `npm install` once after pulling, because `jspdf` is a new dependency. The PDF uses a built-in font, so curly quotes and dashes become plain ones and letters outside Latin-1 are simplified.
+
+## Bookmarks, go to page, assistant text, account
+
+- **Reader:** `Bookmark` stars the current page (members; synced with the Android app through `/api/books/{id}/bookmarks`), `Bookmarks` lists and removes them, and the box under the pager jumps to any page. `/read/:id?page=N` opens a given page (used by the Account page).
+- **Assistant:** answers are shown with bold text and lists (`src/markdown.js`, `src/RichText.vue`, which never inserts HTML). The tools it used are shown as a plain sentence, not the internal names.
+- **Account:** profile, email confirmation, download allowance, saved/favorites/bookmarks/downloads, recent downloads, bookmarks, shortcuts, reset reading data on this device, and help. It reads `/api/account/summary` and `/api/bookmarks`.
