@@ -75,7 +75,7 @@ async function signOut() {
     <p class="lede">{{ store.user ? 'Your profile, downloads and reading in one place.' : 'Log in to unlock your library, bookmarks and more downloads.' }}</p>
   </section>
 
-  <section class="account">
+  <section class="account-page">
     <!-- ================= Signed in ================= -->
     <template v-if="store.user">
       <div class="panel profile">
