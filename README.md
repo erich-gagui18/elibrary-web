@@ -54,7 +54,7 @@ The static site is in `dist/`.
 ## AI assistant
 
 The `/assistant` page sends the conversation to `POST /api/agent/chat`. The API runs the LLM with tools that query the real library,
-and returns `{ reply, actions, tools }`. Saving a book is only proposed by the assistant; the Confirm button makes the real `POST /library` call.
+and returns `{ reply, actions, tools, out_of_scope, usage }`. Saving a book is only proposed by the assistant; the Confirm button makes the real `POST /library` call.
 
 ## Reading
 
@@ -73,3 +73,8 @@ Click a cover, a title or the Read button to open `/read/:id`. The page text com
 - **Reader:** `Bookmark` stars the current page (members; synced with the Android app through `/api/books/{id}/bookmarks`), `Bookmarks` lists and removes them, and the box under the pager jumps to any page. `/read/:id?page=N` opens a given page (used by the Account page).
 - **Assistant:** answers are shown with bold text and lists (`src/markdown.js`, `src/RichText.vue`, which never inserts HTML). The tools it used are shown as a plain sentence, not the internal names.
 - **Account:** profile, email confirmation, download allowance, saved/favorites/bookmarks/downloads, recent downloads, bookmarks, shortcuts, reset reading data on this device, and help. It reads `/api/account/summary` and `/api/bookmarks`.
+
+## Assistant scope and daily limit
+
+- The assistant only answers about books in the catalog; anything else gets a fixed refusal from the API.
+- The API limits questions per day (guest 5, member 30, admin 100). `Chat.vue` shows "X of Y questions left today" from `usage` in each answer and from `GET /api/agent/usage`, and disables the box at zero. The API's own 429 message is shown if the limit is hit. Nothing is enforced in the browser.

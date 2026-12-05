@@ -3,7 +3,7 @@ import { api, session, saveSession } from './api'
 import { firebaseEnabled, signInOrCreate, sendConfirmation, confirmedToken, firebaseSignOut, firebaseMessage } from './firebase'
 import { shortTitle } from './format'
 
-export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [], exporting: null })
+export const store = reactive({ user: null, status: null, library: [], toast: '', chat: [], chatUsage: null, exporting: null })
 
 let toastTimer
 export function notify(message) {
@@ -180,6 +180,7 @@ export async function logout() {
   store.user = null
   store.library = []
   store.chat = []
+  store.chatUsage = null
   await refreshStatus().catch(() => {})
 }
 
@@ -224,9 +225,23 @@ export async function askAssistant(text) {
     const messages = [...history, { role: 'user', content: text }]
       .slice(-12)
       .map((m) => ({ role: m.role, content: m.content }))
-    const d = await api('/agent/chat', { method: 'POST', body: { messages } }) // { reply, actions, tools }
+    const d = await api('/agent/chat', { method: 'POST', body: { messages } }) // { reply, actions, tools, out_of_scope, usage }
     Object.assign(pending, { pending: false, content: d.reply, actions: d.actions ?? [], tools: (d.tools ?? []).map((t) => t.name) })
+    if (d.usage) store.chatUsage = d.usage
   } catch (e) {
+    // 429 = the daily question limit (enforced by the API); show its message and the counter at zero.
+    if (e.status === 429 && e.data?.code === 'daily_limit') {
+      store.chatUsage = { ...store.chatUsage, limit: e.data.limit, used: e.data.used, remaining: 0, resets_at: e.data.resets_at, tier: e.data.tier }
+    }
     Object.assign(pending, { pending: false, error: true, content: e.message })
+  }
+}
+
+/** How many assistant questions are left today (the API counts them; this only shows the number). */
+export async function loadChatUsage() {
+  try {
+    store.chatUsage = await api('/agent/usage') // { tier, limit, used, remaining, resets_at }
+  } catch {
+    /* the counter is optional: the chat still works without it */
   }
 }

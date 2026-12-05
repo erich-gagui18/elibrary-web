@@ -395,3 +395,6 @@ main > * { animation: rise 0.35s ease both; }
 .help details { border-top: 1px solid var(--g2); padding: 0.7rem 0; }
 .help summary { cursor: pointer; font-weight: 600; }
 .help details p { margin: 0.5rem 0 0; color: var(--g4); }
+
+.quota { margin: 0.6rem 0 0.4rem; font-size: 0.82rem; color: var(--g4); }
+.quota.out { color: var(--ink); font-weight: 600; }

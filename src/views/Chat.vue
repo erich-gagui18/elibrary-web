@@ -1,6 +1,6 @@
 <script setup>
-import { ref, nextTick } from 'vue'
-import { store, askAssistant, saveBook, isSaved } from '../store'
+import { ref, computed, nextTick, onMounted } from 'vue'
+import { store, askAssistant, loadChatUsage, saveBook, isSaved } from '../store'
 import RichText from '../RichText.vue'
 import { toolSummary } from '../format'
 
@@ -32,13 +32,26 @@ const scroll = () => box.value?.scrollTo({ top: box.value.scrollHeight, behavior
 // The assistant only proposes a save. Pressing Confirm makes the real call.
 const confirm = (a) => saveBook({ id: a.book_id, title: a.title })
 
+onMounted(loadChatUsage)
+
+// Limits are enforced by the API. This only shows the counter and stops sending once it reaches zero.
+const usage = computed(() => store.chatUsage)
+const limited = computed(() => usage.value?.limit > 0 && usage.value?.remaining === 0)
+const usageText = computed(() => {
+  const u = usage.value
+  if (!u || !(u.limit > 0)) return ''
+  const left = u.remaining ?? Math.max(0, u.limit - u.used)
+  const who = u.tier === 'guest' ? ' Log in for more.' : ''
+  return `${left} of ${u.limit} questions left today.${left === 0 ? who : ''}`
+})
+
 const examples = ['Recommend a short adventure book', 'Compare Dracula and Frankenstein', 'What categories do you have?']
 </script>
 
 <template>
   <section class="hero">
     <h1>Assistant</h1>
-    <p class="lede">Ask about the books. It searches the real catalog and can propose saving a book to your library.</p>
+    <p class="lede">Ask about the books in this library. It searches the real catalog and can propose saving a book to your library. It cannot answer questions about anything else.</p>
   </section>
 
   <section class="catalog chat">
@@ -72,10 +85,12 @@ const examples = ['Recommend a short adventure book', 'Compare Dracula and Frank
       </div>
     </div>
 
+    <p v-if="usageText" class="quota" :class="{ out: limited }" role="status">{{ usageText }}</p>
+
     <form class="composer" @submit.prevent="send">
       <label class="sr" for="ask">Ask the assistant</label>
-      <input id="ask" v-model="text" type="text" placeholder="Ask the assistant" autocomplete="off" maxlength="2000" />
-      <button class="btn solid" :disabled="busy || !text.trim()">{{ busy ? 'Wait' : 'Send' }}</button>
+      <input id="ask" v-model="text" type="text" placeholder="Ask about a book" autocomplete="off" maxlength="500" :disabled="limited" />
+      <button class="btn solid" :disabled="busy || limited || !text.trim()">{{ busy ? 'Wait' : 'Send' }}</button>
     </form>
   </section>
 </template>
